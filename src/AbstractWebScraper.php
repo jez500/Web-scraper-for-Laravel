@@ -201,7 +201,10 @@ abstract class AbstractWebScraper implements WebScraperInterface
 
     /**
      * Ensure response bodies are valid UTF-8 before caching or DOM parsing.
-     * Legacy sites often serve Windows-1252 HTML; invalid bytes break utf8mb4 caches.
+     *
+     * Prefer Windows-1252 conversion only for single-byte legacy content. Bodies
+     * that already contain UTF-8 multi-byte sequences are repaired in place so
+     * mostly-UTF-8 pages are not wholesale re-decoded as Windows-1252.
      */
     protected function sanitizeUtf8Body(string $body): string
     {
@@ -209,12 +212,17 @@ abstract class AbstractWebScraper implements WebScraperInterface
             return $body;
         }
 
-        $converted = @mb_convert_encoding($body, 'UTF-8', 'Windows-1252');
-        if ($converted !== false && mb_check_encoding($converted, 'UTF-8')) {
-            return $converted;
+        // No UTF-8 multi-byte sequences → treat as legacy single-byte (often 1252).
+        if (! preg_match('/[\xC2-\xF4][\x80-\xBF]/', $body)) {
+            $converted = @mb_convert_encoding($body, 'UTF-8', 'Windows-1252');
+            if ($converted !== false && mb_check_encoding($converted, 'UTF-8')) {
+                return $converted;
+            }
         }
 
-        return iconv('UTF-8', 'UTF-8//IGNORE', $body) ?: '';
+        $repaired = @iconv('UTF-8', 'UTF-8//IGNORE', $body);
+
+        return is_string($repaired) && mb_check_encoding($repaired, 'UTF-8') ? $repaired : '';
     }
 
     public function getDom(): Crawler

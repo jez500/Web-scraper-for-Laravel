@@ -115,6 +115,46 @@ class WebScraperTest extends TestCase
         $this->assertStringNotContainsString("\x94", $body);
         $this->assertStringContainsString('smart', $body);
         $this->assertStringContainsString('quote', $body);
+        $this->assertStringContainsString("\u{201D}", $body);
+    }
+
+    public function test_sanitizes_legacy_bodies_seeded_in_cache()
+    {
+        $legacy = "<html><body>smart\x94quote</body></html>";
+        $url = 'https://legacy-cache.example/';
+
+        $scraper = WebScraper::driver('http')->setUseCache(true)->from($url);
+
+        $method = new \ReflectionMethod($scraper, 'getCacheKey');
+        $method->setAccessible(true);
+        Cache::put($method->invoke($scraper, $url), $legacy, now()->addMinutes(60));
+
+        $body = $scraper->get()->getBody();
+
+        $this->assertTrue(mb_check_encoding($body, 'UTF-8'));
+        $this->assertStringContainsString("\u{201D}", $body);
+        $this->assertStringNotContainsString("\x94", $body);
+    }
+
+    public function test_repairs_mixed_utf8_without_windows_1252_redecode()
+    {
+        // Valid UTF-8 euro sign + one invalid byte. Must not re-decode as 1252.
+        $mixed = "Price €10\x94";
+
+        Http::fake([
+            'mixed.example/*' => Http::response($mixed),
+        ]);
+
+        $body = WebScraper::driver('http')
+            ->setUseCache(false)
+            ->from('https://mixed.example/')
+            ->get()
+            ->getBody();
+
+        $this->assertTrue(mb_check_encoding($body, 'UTF-8'));
+        $this->assertStringContainsString('€', $body);
+        $this->assertStringContainsString('Price', $body);
+        $this->assertStringNotContainsString("\x94", $body);
     }
 
     public function test_can_get_dom()
