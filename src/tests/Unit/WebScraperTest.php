@@ -96,6 +96,27 @@ class WebScraperTest extends TestCase
         $this->assertSame($this->getMockResponse(), $body);
     }
 
+    public function test_sanitizes_windows_1252_body_to_utf8()
+    {
+        // 0x94 is a curly quote in Windows-1252 and invalid UTF-8.
+        $legacy = "<html><head><title>Quote</title></head><body>smart\x94quote</body></html>";
+
+        Http::fake([
+            'legacy.example/*' => Http::response($legacy),
+        ]);
+
+        $body = WebScraper::driver('http')
+            ->setUseCache(false)
+            ->from('https://legacy.example/')
+            ->get()
+            ->getBody();
+
+        $this->assertTrue(mb_check_encoding($body, 'UTF-8'));
+        $this->assertStringNotContainsString("\x94", $body);
+        $this->assertStringContainsString('smart', $body);
+        $this->assertStringContainsString('quote', $body);
+    }
+
     public function test_can_get_dom()
     {
         $crawler = $this->getScraper()->from('https://example.com/')->get()->getDom();

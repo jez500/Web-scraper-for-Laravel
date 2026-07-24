@@ -183,9 +183,9 @@ abstract class AbstractWebScraper implements WebScraperInterface
             throw new Exception('No WebScraper driver has been configured.');
         }
 
-        $request = fn () => $this->driver->fetch($this);
+        $request = fn () => $this->sanitizeUtf8Body((string) $this->driver->fetch($this));
 
-        $this->body = $this->useCache === true
+        $body = $this->useCache === true
             ? Cache::remember(
                 $this->getCacheKey($this->url),
                 now()->addMinutes($this->cacheMinsTtl),
@@ -193,7 +193,28 @@ abstract class AbstractWebScraper implements WebScraperInterface
             )
             : $request();
 
+        // Sanitize again for cache hits written before this fix.
+        $this->body = $this->sanitizeUtf8Body((string) $body);
+
         return $this;
+    }
+
+    /**
+     * Ensure response bodies are valid UTF-8 before caching or DOM parsing.
+     * Legacy sites often serve Windows-1252 HTML; invalid bytes break utf8mb4 caches.
+     */
+    protected function sanitizeUtf8Body(string $body): string
+    {
+        if ($body === '' || mb_check_encoding($body, 'UTF-8')) {
+            return $body;
+        }
+
+        $converted = @mb_convert_encoding($body, 'UTF-8', 'Windows-1252');
+        if ($converted !== false && mb_check_encoding($converted, 'UTF-8')) {
+            return $converted;
+        }
+
+        return iconv('UTF-8', 'UTF-8//IGNORE', $body) ?: '';
     }
 
     public function getDom(): Crawler
