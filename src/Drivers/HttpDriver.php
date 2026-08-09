@@ -15,7 +15,11 @@ class HttpDriver implements WebScraperDriverInterface
         }
 
         try {
-            return $scraper->getRequest()->get($scraper->getUrl())->body();
+            $response = $scraper->getRequest()->get($scraper->getUrl());
+
+            $scraper->setResponseContentType($response->header('Content-Type'));
+
+            return $response->body();
         } catch (Exception $e) {
             $scraper->addError([
                 'message' => $e->getMessage(),
