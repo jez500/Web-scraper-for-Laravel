@@ -295,7 +295,15 @@ abstract class AbstractWebScraper implements WebScraperInterface
             ? class_basename($this->driver)
             : class_basename($this);
 
-        return $this->cacheKey.$driverKey.':'.md5($url);
+        $key = $this->cacheKey.$driverKey.':'.md5($url);
+
+        // Cookies and options change what a page returns, so keep their
+        // results apart. Without either, the key stays as it always was.
+        if ($this->cookies !== '' || $this->options !== []) {
+            $key .= ':'.md5(serialize([$this->cookies, $this->options]));
+        }
+
+        return $key;
     }
 
     public function getErrors(): array
