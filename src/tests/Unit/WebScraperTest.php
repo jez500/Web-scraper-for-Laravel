@@ -80,6 +80,67 @@ class WebScraperTest extends TestCase
         $this->assertEquals(60, $scraper->getCacheMinsTtl());
     }
 
+    public function test_cache_key_is_unchanged_without_cookies_or_options()
+    {
+        $url = 'https://example.com/';
+        $scraper = WebScraper::make($this->scraperName)->from($url);
+
+        $this->assertSame(
+            'web_scraper:'.$this->getDriverKey($scraper).':'.md5($url),
+            $this->invokeCacheKey($scraper, $url)
+        );
+    }
+
+    public function test_cache_key_depends_on_cookies_and_options()
+    {
+        $url = 'https://example.com/';
+        $plain = WebScraper::make($this->scraperName)->from($url);
+        $withCookie = WebScraper::make($this->scraperName)->from($url)->setCookies('store=1');
+        $otherCookie = WebScraper::make($this->scraperName)->from($url)->setCookies('store=2');
+        $withOption = WebScraper::make($this->scraperName)->from($url)->setOptions(['sleep' => '1000']);
+
+        $keys = [
+            $this->invokeCacheKey($plain, $url),
+            $this->invokeCacheKey($withCookie, $url),
+            $this->invokeCacheKey($otherCookie, $url),
+            $this->invokeCacheKey($withOption, $url),
+        ];
+
+        $this->assertCount(4, array_unique($keys));
+    }
+
+    public function test_cached_page_without_cookies_is_not_reused_with_cookies()
+    {
+        $url = 'https://example.com/';
+        $scraper = WebScraper::make($this->scraperName)->setUseCache(true)->from($url);
+        Cache::put($this->invokeCacheKey($scraper, $url), 'cached without cookies', now()->addMinutes(60));
+
+        $body = WebScraper::make($this->scraperName)->setUseCache(true)->from($url)
+            ->setCookies('store=1')
+            ->get()
+            ->getBody();
+
+        $this->assertNotSame('cached without cookies', $body);
+    }
+
+    protected function invokeCacheKey(WebScraperInterface $scraper, string $url): string
+    {
+        $method = new \ReflectionMethod($scraper, 'getCacheKey');
+        $method->setAccessible(true);
+
+        return $method->invoke($scraper, $url);
+    }
+
+    protected function getDriverKey(WebScraperInterface $scraper): string
+    {
+        $property = new \ReflectionProperty(AbstractWebScraper::class, 'driver');
+        $property->setAccessible(true);
+
+        return $property->isInitialized($scraper)
+            ? class_basename($property->getValue($scraper))
+            : class_basename($scraper);
+    }
+
     public function test_can_build_headers()
     {
         $scraper = $this->getScraper();
