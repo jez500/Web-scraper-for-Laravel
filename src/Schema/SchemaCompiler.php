@@ -64,7 +64,7 @@ class SchemaCompiler
     protected function extract(FieldExtractionDto $field): mixed
     {
         return match ($field->type) {
-            'css' => $this->normalizeCollection($this->scraper->getSelector(...self::parseCssSelector((string) $field->value))),
+            'css', 'selector' => $this->normalizeCollection($this->scraper->getSelector(...self::parseCssSelector((string) $field->value))),
             'json' => $this->normalizeCollection($this->scraper->getJson((string) $field->value)),
             'regex' => $this->normalizeCollection($this->scraper->getRegex((string) $field->value)),
             'schema_org' => $this->normalizeCollection($this->scraper->getSchemaOrg()),
