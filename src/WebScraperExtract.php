@@ -10,6 +10,7 @@ use Jez500\WebScraperForLaravel\Drivers\WebScraperDriverInterface;
 class WebScraperExtract extends AbstractWebScraper
 {
     public static string $extractApiUrl = 'http://extract:3000/parser';
+
     private string $instanceApiUrl;
 
     public function __construct(?WebScraperDriverInterface $driver = null)

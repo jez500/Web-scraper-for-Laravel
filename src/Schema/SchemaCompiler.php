@@ -86,6 +86,7 @@ class SchemaCompiler
     {
         if (str_starts_with($selector, '!')) {
             $actualSelector = substr($selector, 1);
+
             return [$actualSelector, 'html'];
         }
 
@@ -98,11 +99,11 @@ class SchemaCompiler
         $selectorPart = implode('|', $parts);
 
         if ($selectorPart === '') {
-            throw new \InvalidArgumentException('CSS selector cannot be empty before pipe delimiter "|" in: ' . $selector);
+            throw new \InvalidArgumentException('CSS selector cannot be empty before pipe delimiter "|" in: '.$selector);
         }
 
         if ($attr === '') {
-            throw new \InvalidArgumentException('Attribute name cannot be empty after pipe delimiter "|" in: ' . $selector);
+            throw new \InvalidArgumentException('Attribute name cannot be empty after pipe delimiter "|" in: '.$selector);
         }
 
         return [$selectorPart, 'attr', [$attr]];
