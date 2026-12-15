@@ -17,6 +17,7 @@ class SchemaValidator
         'json',
         'regex',
         'schema_org',
+        'selector',
         'xpath',
     ];
 
@@ -47,7 +48,7 @@ class SchemaValidator
             $errors[] = "{$path}.type must be one of: ".implode(', ', $this->supportedTypes).'.';
         }
 
-        if (in_array($field->type, ['css', 'json', 'regex', 'xpath'], true) && blank($field->value)) {
+        if (in_array($field->type, ['css', 'json', 'regex', 'selector', 'xpath'], true) && blank($field->value)) {
             $errors[] = "{$path}.value is required for {$field->type} extraction.";
         }
 

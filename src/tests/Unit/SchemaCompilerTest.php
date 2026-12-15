@@ -149,6 +149,40 @@ class SchemaCompilerTest extends WebScraperTest
         $this->assertSame('Example Domain', $result->get('heading'));
     }
 
+    public function test_selector_type_is_alias_for_css(): void
+    {
+        $result = $this->getScraper()
+            ->from('https://example.com/')
+            ->get()
+            ->fromDto([
+                'fields' => [
+                    'title' => [
+                        'type' => 'selector',
+                        'value' => 'title',
+                    ],
+                ],
+            ]);
+
+        $this->assertSame('Example Domain', $result->get('title'));
+    }
+
+    public function test_selector_type_supports_pipe_delimiter(): void
+    {
+        $scraper = $this->getScraper();
+        $scraper->setBody('<html><head><meta property="og:title" content="Selector Title"></head><body></body></html>');
+
+        $result = $scraper->fromDto([
+            'fields' => [
+                'title' => [
+                    'type' => 'selector',
+                    'value' => 'meta[property=og:title]|content',
+                ],
+            ],
+        ]);
+
+        $this->assertSame('Selector Title', $result->get('title'));
+    }
+
     public function test_css_selector_pipe_delimiter_extracts_attribute(): void
     {
         $scraper = $this->getScraper();
